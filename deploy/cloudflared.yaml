@@ -33,9 +33,13 @@ spec:
             - name: TUNNEL_TOKEN
               valueFrom:
                 secretKeyRef: { name: cloudflared-token, key: token }
+          # /ready fails while no tunnel connection is registered, i.e. whenever the internet
+          # is down. cloudflared reconnects by itself, so a restart gains nothing: 3 x 30 s
+          # (was 3 x 10 s) rides out short drops, as the tunnel in namespace profile does.
           livenessProbe:
             httpGet: { path: /ready, port: 2000 }
-            initialDelaySeconds: 10
+            initialDelaySeconds: 20
+            periodSeconds: 30
           resources:
             requests: { cpu: 10m, memory: 32Mi }
             limits: { memory: 128Mi }
